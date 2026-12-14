@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>水墨鸟谱 · 看图</title>
+<style>
+:root{--bg:#f6f4ee;--paper:#fffdf8;--ink:#2f302c;--muted:#8b8477;--line:#e4dfd3;--red:#a33a2b;--seal:#b4402f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Songti SC","SimSun","Noto Serif CJK SC",Georgia,serif}
+.wrap{max-width:1180px;margin:0 auto;padding:30px 22px 40px}
+h1{font-size:26px;font-weight:normal;letter-spacing:3px;margin:0 0 4px}
+.sub{font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:22px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;font-size:13px}
+.chip{padding:6px 14px;border:1px solid var(--line);border-radius:18px;background:var(--paper);cursor:pointer;font-size:13px;color:var(--ink);font-family:inherit}
+.chip.on{background:#3f4a42;color:#fff;border-color:#3f4a42}
+#q{padding:7px 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);font-size:13px;width:170px;font-family:inherit}
+.link{margin-left:auto;color:var(--red);cursor:pointer;font-size:12px}
+.link.plain{color:var(--muted);margin-left:0}
+.note{font-size:11px;color:var(--muted);margin:0 0 14px;line-height:1.7}
+.note b{color:#5a6b5e;font-weight:normal}
+#warn{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--paper);border:1px solid var(--line);padding:8px;cursor:pointer;position:relative;transition:box-shadow .15s}
+.card:hover{box-shadow:0 4px 18px rgba(60,55,40,.13)}
+.card .thumb{position:relative;aspect-ratio:1;overflow:hidden;background:#eee9dd}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .t{font-size:14px;letter-spacing:1px;padding:8px 2px 1px;text-align:center}
+.card .g{font-size:10px;color:var(--muted);text-align:center;padding-bottom:3px}
+.check{position:absolute;top:7px;left:7px;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:rgba(40,45,40,.35);display:none;z-index:2}
+.multi .check{display:block}
+.card.sel .check{background:var(--seal);border-color:#fff}
+.card.sel{outline:2px solid var(--seal);outline-offset:-2px}
+.bulkbar{position:fixed;left:0;right:0;bottom:0;background:#333a34;color:#f4f0e6;padding:13px 22px;display:none;align-items:center;gap:16px;font-size:13px;z-index:20;flex-wrap:wrap}
+.bulkbar.on{display:flex}
+.bulkbar span{cursor:pointer}
+.bulkbar .go{background:var(--seal);padding:7px 16px;border-radius:3px}
+.bulkbar .cnt{margin-right:auto;letter-spacing:1px}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:60px 0}
+footer{margin-top:30px;text-align:center;font-size:11px;color:var(--muted);line-height:1.9}
+.lb{position:fixed;inset:0;background:rgba(28,30,27,.92);z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.lb.hidden{display:none}
+.lb img{max-width:88vw;max-height:76vh;object-fit:contain;background:#fff}
+.lb .cap{color:#e8e3d7;margin-top:14px;font-size:15px;letter-spacing:2px}
+.lb .ops{margin-top:14px;display:flex;gap:22px;color:#cfc7b6;font-size:13px}
+.lb .ops span{cursor:pointer}
+.lb .ops .del{color:#e08d7e}
+.lb .arrow{position:absolute;top:50%;transform:translateY(-50%);color:#eee;font-size:34px;cursor:pointer;padding:20px;user-select:none}
+.lb .prev{left:10px}.lb .next{right:10px}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#333a34;color:#fff;padding:10px 20px;font-size:13px;border-radius:3px;z-index:99;display:none;max-width:80vw}
+.ask{position:fixed;inset:0;background:rgba(28,30,27,.55);z-index:80;display:flex;align-items:center;justify-content:center}
+.ask.hidden{display:none}
+.ask .box{background:var(--paper);border:1px solid var(--line);padding:24px 28px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.ask .msg{font-size:14px;line-height:1.9;white-space:pre-line;margin-bottom:20px}
+.ask .btns{display:flex;gap:14px;justify-content:flex-end;font-size:13px}
+.ask .btns span{padding:7px 18px;border:1px solid var(--line);cursor:pointer}
+.ask .btns .yes{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>水墨鸟谱 · 看图</h1>
+  <div class="sub">鸟谱 24 种 · 林鸟 24 种 &nbsp;|&nbsp; 删除即真删文件，任何入口都不会再出现</div>
+
+  <div class="bar" id="chips"></div>
+  <div class="bar">
+    <input id="q" placeholder="搜鸟名">
+    <span id="count" style="color:var(--muted);font-size:12px"></span>
+    <span class="link plain" id="bulk-toggle">批量删除</span>
+    <span class="link plain" id="copypath">复制画库路径</span>
+    <span class="link plain" id="bind">绑定画库文件夹</span>
+    <span class="link" id="unbind" style="display:none">解除绑定</span>
+  </div>
+  <div class="note" id="note"></div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">这里没有图了</div>
+  <footer id="foot"></footer>
+</div>
+
+<div class="bulkbar" id="bulkbar">
+  <span class="cnt" id="bulk-count">已选 0 张</span>
+  <span id="bulk-all">全选当前</span>
+  <span class="go" id="bulk-go">删除选中</span>
+  <span id="bulk-exit">退出多选</span>
+</div>
+
+<div class="lb hidden" id="lb">
+  <div class="arrow prev" id="prev">‹</div>
+  <div class="arrow next" id="next">›</div>
+  <img id="lbimg" src="" alt="">
+  <div class="cap" id="lbcap"></div>
+  <div class="ops">
+    <span id="lbdown">下载此图</span>
+    <span class="del" id="lbdel">删除此图</span>
+    <span id="lbclose">关闭 (Esc)</span>
+  </div>
+</div>
+<div class="ask hidden" id="ask">
+  <div class="box"><div class="msg" id="ask-msg"></div><div class="btns"><span id="ask-no">取消</span><span class="yes" id="ask-yes">确定删除</span></div></div>
+</div>
+<div id="toast"></div>
+
+<script src="./data.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DATA = window.VIEWER_DATA || {groups:[],items:[]};
+  var state = {items:DATA.items.slice(),groups:DATA.groups,group:'all',keyword:'',view:[],pos:0,multi:false,sel:{},handle:null,api:null,readonly:false};
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(function(){t.style.display='none';},3200); }
+  function photoURL(it){ return './photos/'+it.id+'.jpg'; }
+  // 页面内确认层，不用 window.confirm（内嵌预览浏览器会静默拦掉原生对话框）
+  function confirmAsync(msg){
+    return new Promise(function(res){
+      $('ask-msg').textContent=msg; $('ask').classList.remove('hidden');
+      function done(v){ $('ask').classList.add('hidden'); $('ask-yes').onclick=null; $('ask-no').onclick=null; res(v); }
+      $('ask-yes').onclick=function(){done(true);}; $('ask-no').onclick=function(){done(false);};
+    });
+  }
+  // 探测本地看图服务：同源优先，跨源（右侧预览面板）也能连 127.0.0.1:17878
+  async function detectAPI(){
+    var cands=[];
+    var forced=new URLSearchParams(location.search).get('api');
+    if(forced==='off'){ state.api=null; return; }
+    if(forced) cands.push(forced.replace(/\/$/,''));
+    if(location.protocol==='http:'||location.protocol==='https:') cands.push(location.origin);
+    cands.push('http://127.0.0.1:17878');
+    for(var i=0;i<cands.length;i++){
+      try{
+        var r=await fetch(cands[i]+'/api/ping',{cache:'no-store'});
+        if(r.ok){ var j=await r.json(); if(j&&j.ok){ state.api=cands[i]; return; } }
+      }catch(e){}
+    }
+    state.api=null;
+  }
+
+  /* ---------- 目录句柄持久化（IndexedDB，跨会话保留） ---------- */
+  function openDB(){
+    return new Promise(function(res,rej){
+      var r=indexedDB.open('nh-viewer',1);
+      r.onupgradeneeded=function(){ r.result.createObjectStore('handles'); };
+      r.onsuccess=function(){res(r.result);}; r.onerror=function(){rej(r.error);};
+    });
+  }
+  function dbGet(key){
+    return openDB().then(function(db){ return new Promise(function(res,rej){
+      var t=db.transaction('handles','readonly').objectStore('handles').get(key);
+      t.onsuccess=function(){res(t.result);}; t.onerror=function(){rej(t.error);};
+    });});
+  }
+  function dbSet(key,val){
+    return openDB().then(function(db){ return new Promise(function(res,rej){
+      var t=db.transaction('handles','readwrite').objectStore('handles').put(val,key);
+      t.onsuccess=function(){res(true);}; t.onerror=function(){rej(t.error);};
+    });});
+  }
+  function dbDel(key){
+    return openDB().then(function(db){ return new Promise(function(res,rej){
+      var t=db.transaction('handles','readwrite').objectStore('handles').delete(key);
+      t.onsuccess=function(){res(true);}; t.onerror=function(){rej(t.error);};
+    });});
+  }
+  function parseData(txt){
+    try{
+      var m=txt.match(/window\.VIEWER_DATA\s*=\s*([\s\S]*?);\s*$/);
+      if(!m) return null;
+      var d=JSON.parse(m[1]);
+      return (d&&Array.isArray(d.items))?d:null;
+    }catch(e){ return null; }
+  }
+  function serialize(items){
+    return 'window.VIEWER_DATA = '+JSON.stringify({groups:state.groups,items:items},null,2)+';\n';
+  }
+  async function granted(h){
+    if(!h||!h.queryPermission) return false;
+    try{ return (await h.queryPermission({mode:'readwrite'}))==='granted'; }catch(e){ return false; }
+  }
+  async function loadHandle(){
+    try{ var h=await dbGet('root'); if(h&&await granted(h)) return h; }catch(e){}
+    return null;
+  }
+  // 用户手势内调用：无句柄则弹目录选择；有句柄但权限掉了则重新申请
+  async function ensureHandle(){
+    var h=null;
+    try{ h=await dbGet('root'); }catch(e){}
+    if(h){
+      var ok=await granted(h);
+      if(!ok && h.requestPermission){ try{ ok=(await h.requestPermission({mode:'readwrite'}))==='granted'; }catch(e){ ok=false; } }
+      if(ok){ state.handle=h; return h; }
+    }
+    if(!window.showDirectoryPicker){ toast('当前浏览器不支持文件夹授权，请用 Edge / Chrome 打开'); return null; }
+    try{
+      h=await window.showDirectoryPicker({mode:'readwrite'});
+      // 校验选中的是不是画库目录
+      var has=false;
+      try{ await h.getFileHandle('data.js'); has=true; }catch(e){}
+      var ph=false;
+      try{ await h.getDirectoryHandle('photos'); ph=true; }catch(e){}
+      if(!has||!ph){ toast('请选择 night-heron-viewer 这个文件夹（里面要有 data.js 和 photos）'); return null; }
+      try{ await dbSet('root',h); }catch(e){}
+      state.handle=h; updateNote();
+      toast('已绑定画库文件夹，之后删除会直接写磁盘');
+      return h;
+    }catch(e){ toast('已取消选择文件夹'); return null; }
+  }
+  async function photosOnDisk(h){
+    var set={};
+    try{
+      var dir=await h.getDirectoryHandle('photos');
+      for await (var e of dir.values()){ if(e.kind==='file'&&/\.jpg$/i.test(e.name)) set[e.name]=true; }
+    }catch(err){}
+    return set;
+  }
+  async function readDiskData(h){
+    try{ var f=await (await h.getFileHandle('data.js')).getFile(); return parseData(await f.text()); }catch(e){ return null; }
+  }
+  async function writeDiskData(h,items){
+    var fh=await h.getFileHandle('data.js');
+    var w=await fh.createWritable();
+    await w.write(serialize(items)); await w.close();
+  }
+  async function removePhotos(h,ids){
+    var dir=await h.getDirectoryHandle('photos'), ok=0;
+    for(var i=0;i<ids.length;i++){
+      try{ await dir.removeEntry(ids[i]+'.jpg'); ok++; }catch(e){}
+    }
+    return ok;
+  }
+
+  /* ---------- 启动：以磁盘文件为唯一真源 ---------- */
+  async function boot(){
+    await detectAPI();
+    // GitHub Pages 等 https 静态托管：没有本地服务可供真删，切成只读浏览版
+    state.readonly = (state.api===null && location.protocol==='https:');
+    // http 下绕开缓存再读一次；file:// 下 fetch 会失败，忽略即可（script 标签已读到最新磁盘内容）
+    try{
+      var r=await fetch('./data.js?t='+Date.now(),{cache:'no-store'});
+      if(r.ok){ var d=parseData(await r.text()); if(d){ state.items=d.items.slice(); state.groups=d.groups||state.groups; } }
+    }catch(e){}
+    var h=await loadHandle(); state.handle=h;
+    if(h){
+      var d2=await readDiskData(h);
+      if(d2) state.items=d2.items.slice();
+      var set=await photosOnDisk(h);
+      state.items=state.items.filter(function(it){ return set[it.id+'.jpg']; });
+    }
+    renderChips(); render(); updateNote(); applyReadonly();
+  }
+  function applyReadonly(){
+    if(!state.readonly) return;
+    ['bulk-toggle','bind','unbind','copypath','lbdel'].forEach(function(id){
+      var e=$(id); if(e) e.style.display='none';
+    });
+  }
+  function updateNote(){
+    var bound=!!state.handle;
+    if(state.readonly){
+      $('note').innerHTML='<b>线上浏览版（只读）</b> · 共 '+state.items.length+' 张，可搜索、分组、看大图与下载；删除请用桌面「水墨鸟谱看图」本地版';
+      $('foot').innerHTML='线上为静态托管，删除由本地服务完成 · 本地版会真删 photos/ 文件并更新 data.js，任何入口看到的都是同一份磁盘文件';
+      return;
+    }
+    $('note').innerHTML = state.api
+      ? '<b>已连接本地看图服务</b> · 删除直接由服务写入磁盘，不需要任何浏览器授权；刷新、换地址、右侧预览面板里都立即生效'
+      : (bound
+        ? '<b>已绑定画库文件夹</b> · 删除走文件夹授权直接写磁盘；若想让右侧预览面板也能删，请启动本地服务（双击桌面「水墨鸟谱看图」）'
+        : '<b>未连接本地服务</b> · 现在能看图；点删除会走文件夹授权（需正式 Edge/Chrome）。启动本地服务后删除在所有入口都可用');
+    $('bind').textContent = bound?'重新绑定文件夹':'绑定画库文件夹（可选）';
+    $('unbind').style.display = bound?'inline':'none';
+    $('foot').innerHTML = '删除 = 从 photos/ 真正移除文件并更新 data.js · 原图仍保留在 night-heron/art/ 里，想找回可重新跑 tools/build_viewer.py<br>状态不依赖浏览器本地存储，任何入口看到的都是同一份磁盘文件';
+  }
+
+  function renderChips(){
+    var chips=[{key:'all',label:'全部 '+state.items.length}].concat(state.groups.map(function(g){
+      var n=state.items.filter(function(x){return x.g===g.key;}).length;
+      return {key:g.key,label:g.label+' '+n};
+    }));
+    $('chips').innerHTML=chips.map(function(c){
+      return '<button class="chip'+(state.group===c.key?' on':'')+'" data-k="'+c.key+'">'+esc(c.label)+'</button>';
+    }).join('');
+    $('chips').querySelectorAll('.chip').forEach(function(b){
+      b.onclick=function(){ state.group=b.getAttribute('data-k'); pruneSel(); renderChips(); render(); };
+    });
+  }
+  function query(){
+    var kw=state.keyword.trim();
+    return state.items.filter(function(it){
+      if(state.group!=='all'&&it.g!==state.group) return false;
+      if(kw && (it.t||'').indexOf(kw)<0 && (it.gl||'').indexOf(kw)<0) return false;
+      return true;
+    });
+  }
+  function pruneSel(){
+    var vis={}; query().forEach(function(it){vis[it.id]=true;});
+    Object.keys(state.sel).forEach(function(id){ if(!vis[id]) delete state.sel[id]; });
+  }
+  function render(){
+    pruneSel();
+    var list=query(); state.view=list;
+    $('count').textContent='当前 '+list.length+' 张';
+    $('grid').innerHTML=list.map(function(it){
+      return '<div class="card'+(state.sel[it.id]?' sel':'')+'" data-id="'+it.id+'">'+
+        '<div class="thumb"><span class="check"></span><img loading="lazy" src="'+photoURL(it)+'" alt="'+esc(it.t)+'"></div>'+
+        '<div class="t">'+esc(it.t)+'</div><div class="g">'+esc(it.gl)+'</div></div>';
+    }).join('');
+    $('empty').style.display=list.length?'none':'block';
+    $('grid').classList.toggle('multi',state.multi);
+    $('bulkbar').classList.toggle('on',state.multi);
+    $('bulk-count').textContent='已选 '+Object.keys(state.sel).length+' 张';
+    $('bulk-toggle').textContent=state.multi?'退出多选':'批量删除';
+  }
+  function toggleMulti(on){
+    state.multi=(on===undefined)?!state.multi:on;
+    if(!state.multi) state.sel={};
+    render();
+  }
+
+  /* ---------- 删除（真删文件 + 写回清单） ---------- */
+  function finishDelete(ids,removed){
+    state.items=state.items.filter(function(it){ return ids.indexOf(it.id)<0; });
+    state.sel={};
+    if(!$('lb').classList.contains('hidden')) close();
+    toggleMulti(false); renderChips(); render();
+    toast('已真删 '+removed+' 张，刷新或换地址都不会回来');
+  }
+  async function doDelete(ids){
+    if(state.readonly){ toast('线上浏览版为只读，删除请用桌面「水墨鸟谱看图」本地版'); return; }
+    if(!ids.length){ toast('还没有选中任何图'); return; }
+    var tip='确定删除这 '+ids.length+' 张吗？\n会从 photos/ 里真正删除文件并更新 data.js，任何入口都不会再出现。\n（原始 PNG 在 night-heron/art/ 中保留，可重新生成）';
+    if(!(await confirmAsync(tip))) return;
+    // 首选：本地服务，一次请求真删磁盘，不依赖浏览器任何权限 / 对话框
+    if(state.api){
+      try{
+        var r=await fetch(state.api+'/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})});
+        var j=await r.json();
+        if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
+        finishDelete(ids,j.removed);
+        return;
+      }catch(e){
+        toast('本地服务删除失败：'+e.message+' · 可重试，或点「绑定画库文件夹」走授权方式');
+        return;
+      }
+    }
+    // 降级：文件夹授权（需要正式 Edge/Chrome 与系统文件夹对话框）
+    var h=await ensureHandle();
+    if(!h) return;
+    var removed=await removePhotos(h,ids);
+    var left=state.items.filter(function(it){ return ids.indexOf(it.id)<0; });
+    try{ await writeDiskData(h,left); }
+    catch(e){ toast('文件已删，但 data.js 写回失败：'+e.message); }
+    finishDelete(ids,removed);
+  }
+
+  /* ---------- 灯箱 ---------- */
+  function open(id){
+    var i=-1; state.view.forEach(function(it,k){ if(it.id===id) i=k; });
+    if(i<0) return; state.pos=i; show(); $('lb').classList.remove('hidden');
+  }
+  function show(){
+    var it=state.view[state.pos]; if(!it){ close(); return; }
+    $('lbimg').src=photoURL(it);
+    $('lbcap').textContent=it.t+' · '+it.gl+'  ('+(state.pos+1)+'/'+state.view.length+')';
+  }
+  function close(){ $('lb').classList.add('hidden'); $('lbimg').src=''; }
+  function go(d){
+    if(!state.view.length) return;
+    state.pos=(state.pos+d+state.view.length)%state.view.length; show();
+  }
+
+  /* ---------- 事件 ---------- */
+  $('grid').addEventListener('click',function(e){
+    var c=e.target.closest('.card'); if(!c) return;
+    var id=c.getAttribute('data-id');
+    if(state.multi){ if(state.sel[id]) delete state.sel[id]; else state.sel[id]=true; render(); return; }
+    open(id);
+  });
+  $('q').addEventListener('input',function(e){ state.keyword=e.target.value; render(); });
+  $('bulk-toggle').onclick=function(){ toggleMulti(); };
+  $('bulk-exit').onclick=function(){ toggleMulti(false); };
+  $('bulk-all').onclick=function(){
+    var vis=query(), all=vis.every(function(it){return state.sel[it.id];});
+    state.sel={}; if(!all) vis.forEach(function(it){state.sel[it.id]=true;}); render();
+  };
+  $('bulk-go').onclick=function(){ doDelete(Object.keys(state.sel)); };
+  function viewerDir(){
+    var p=decodeURIComponent(location.pathname||'');
+    if(location.protocol==='file:') return p.replace(/\/index\.html$/i,'').replace(/^\//,'').replace(/\//g,'\\');
+    return 'C:\\Users\\liusiying\\WorkBuddy\\2026-10-19-14-52-50\\night-heron-viewer';
+  }
+  $('copypath').onclick=async function(){
+    try{ await navigator.clipboard.writeText(viewerDir()); toast('已复制：'+viewerDir()+'（在弹出的文件夹窗口地址栏粘贴即可）'); }
+    catch(e){ toast('画库文件夹路径：'+viewerDir()); }
+  };
+  $('bind').onclick=async function(){ var h=await ensureHandle(); if(h){ updateNote(); var d=await readDiskData(h); if(d) state.items=d.items.slice(); var set=await photosOnDisk(h); state.items=state.items.filter(function(it){return set[it.id+'.jpg'];}); renderChips(); render(); } };
+  $('unbind').onclick=async function(){ await dbDel('root'); state.handle=null; updateNote(); renderChips(); render(); toast('已解除绑定，删除前需重新选择文件夹'); };
+  $('lbdel').onclick=function(){ var it=state.view[state.pos]; if(it) doDelete([it.id]); };
+  $('lbdown').onclick=function(){
+    var it=state.view[state.pos]; if(!it) return;
+    var a=document.createElement('a'); a.href=photoURL(it); a.download=it.t+'.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('lbclose').onclick=close;
+  $('prev').onclick=function(){ go(-1); };
+  $('next').onclick=function(){ go(1); };
+  $('lb').addEventListener('click',function(e){ if(e.target===$('lb')) close(); });
+  document.addEventListener('keydown',function(e){
+    if($('lb').classList.contains('hidden')){
+      if(e.key==='Escape'&&state.multi) toggleMulti(false);
+      return;
+    }
+    if(e.key==='Escape') close();
+    if(e.key==='ArrowLeft') go(-1);
+    if(e.key==='ArrowRight') go(1);
+  });
+
+  // 调试/冒烟用只读接口
+  window.__viewer={
+    items:function(){return state.items.slice();},
+    view:function(){return state.view.slice();},
+    bound:function(){return !!state.handle;},
+    api:function(){return state.api;},
+    sel:function(){return Object.keys(state.sel);},
+    del:doDelete
+  };
+  boot();
+})();
+</script>
+</body>
+</html>

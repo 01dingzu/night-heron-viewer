@@ -1,0 +1,10 @@
+[
+  {
+    "id": "x01",
+    "name": "夜鹭",
+    "group_key": "extra",
+    "group_label": "单幅入藏",
+    "src": "../../../night-heron/art/single/01_夜鹭.jpg",
+    "note": "用户提供的水墨夜鹭图，右下角 AI生成/WORKBUDDY 水印已去除，带水印原件保留在 art/single/"
+  }
+]

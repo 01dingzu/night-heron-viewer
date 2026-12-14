@@ -1,0 +1,53 @@
+
+=== A · 首页渲染与本地服务连接 ===
+PASS  64 张卡片渲染  [cards=64]
+PASS  统计显示 64 张
+PASS  清单条目 64
+PASS  已连接本地看图服务
+PASS  api 探测成功
+PASS  分组 chips 共 5 个
+PASS  提供「复制画库路径」
+PASS  首页无运行时报错
+PASS  鸟谱分组 20 张
+PASS  林鸟分组 19 张
+PASS  林鸟首张是绶带鸟
+PASS  搜索「鸳鸯」命中 1 张
+PASS  清空搜索恢复 64 张
+
+=== B · 删除按钮走本地服务，真删磁盘文件 ===
+PASS  服务 ping 正常
+PASS  点卡片打开灯箱
+PASS  弹出页面内确认层（非原生 confirm）
+PASS  确认文案写明真删
+PASS  确认层已关闭
+PASS  卡片变 63 张  [cards=63]
+PASS  磁盘 photos 剩 63 个文件  [files=63]
+PASS  磁盘 data.js 剩 63 条  [items=63]
+PASS  toast 提示已真删
+PASS  删除后无运行时报错
+PASS  进入多选模式
+PASS  已选 3 张
+PASS  批量删除也弹页面内确认层
+PASS  批量删除后卡片 60 张  [cards=60]
+PASS  磁盘 photos 剩 60 个文件  [files=60]
+PASS  磁盘 data.js 剩 60 条  [items=60]
+PASS  退出多选
+
+=== C · 右侧预览面板（跨源）与刷新都不复活 ===
+PASS  跨源入口连上服务
+PASS  跨源入口卡片 60 张  [cards=60]
+PASS  跨源入口清单 60 条
+PASS  跨源入口鸟谱分组 16 张
+PASS  跨源入口删除生效  [cards=59]
+PASS  跨源删除同步到磁盘
+PASS  再换端口仍是 59 张
+PASS  回到服务入口仍是 59 张
+PASS  刷新后无运行时报错
+
+=== D · 无服务时降级：文件夹授权路径仍可用 ===
+PASS  api=off 时提示未连接服务
+PASS  降级路径也能批量删 2 张  [cards=57 before=59]
+PASS  降级路径写回 mock 清单同步  [n=57 expect=57]
+PASS  降级路径无运行时报错
+
+RESULT: 43 pass / 0 fail
